@@ -15,4 +15,25 @@ try:
         return f'Successfully wrote to "{file_path}" ({len(content)} characters written)'
 except RuntimeError:
     print("Error: function could not be executed")
-    
+
+schema_write_file = {
+    "type": "function",
+    "function": {
+        "name": "write_file",
+        "description": "Writes content to a specified file relative to the working directory",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string",
+                    "description": "Path to the file relative to the working directory"
+                },
+                "content": {
+                    "type": "string",
+                    "description": "Content to write to the file"
+                }
+            },
+            "required": ["file_path", "content"]
+        },
+    },
+}

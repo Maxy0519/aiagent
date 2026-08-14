@@ -24,3 +24,28 @@ try:
         return output + f"STDOUT: {ran.stdout}\nSTDERR: {ran.stderr}"
 except RuntimeError:
     print("Error: function could not be executed")
+
+schema_run_python_file = {
+    "type": "function",
+    "function": {
+        "name": "run_python_file",
+        "description": "Executes a Python file in the specified working directory with optional arguments",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string",
+                    "description": "Path to the file relative to the working directory"
+                },
+                "args": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Optional arguments for the Python file"
+                }
+            },
+            "required": ["file_path"]
+        },
+    },
+}
