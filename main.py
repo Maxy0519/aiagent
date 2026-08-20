@@ -1,6 +1,7 @@
 import os
 import argparse
 import json
+import sys
 from dotenv import load_dotenv
 from openai import OpenAI
 from prompts import system_prompt
@@ -24,39 +25,44 @@ messages = [
     {"role": "user", "content": args.user_prompt},
 ]
 
-response = client.chat.completions.create(
-    model="openrouter/free", 
-    messages=messages, 
-    tools=available_functions, 
-    temperature=0, 
-)
+def agent_loop():
+    for i in range(20):
+        response = client.chat.completions.create(
+            model="openrouter/free", 
+            messages=messages, 
+            tools=available_functions, 
+            temperature=0, 
+        )
+        message = response.choices[0].message
+        messages.append(message)
+        if message.tool_calls != None:
+            for tool_call in message.tool_calls:
+                tool_name = tool_call.function.name
+                tool_args = json.loads(tool_call.function.arguments or "{}")
+                result_message = call_function(tool_call, args.verbose)
+                messages.append(result_message)
+                if len(result_message["content"]) == 0:
+                    raise Exception(f"Function {tool_name} returned an empty result.")
+                if args.verbose:
+                    print(f"-> {result_message['content']}")
+        else:
+            print(message.content)
+            return response
+    print("Max iterations reached. The agent did not finish.")
+    sys.exit(1)
 
-message = response.choices[0].message
-
-if message.tool_calls != None:
-    for tool_call in message.tool_calls:
-        tool_name = tool_call.function.name
-        tool_args = json.loads(tool_call.function.arguments or "{}")
-        result_message = call_function(tool_call, args.verbose)
-        if len(result_message["content"]) == 0:
-            raise Exception(f"Function {tool_name} returned an empty result.")
-        if args.verbose:
-            print(f"-> {result_message['content']}")
-else:
-    print(message.content)
-
-if api_key == None:
-    raise RuntimeError("API key was not found.")
-if response.usage == None:
-    raise RuntimeError("Unable to extract usage information.")
-
-def has_verbose(tf):
+def has_verbose(tf, response):
     if tf:
         print(f"User prompt: {args.user_prompt}")
         print(f"Prompt tokens: {response.usage.prompt_tokens} \n Response tokens: {response.usage.completion_tokens}")
 
 def main():
-    has_verbose(args.verbose)
+    response = agent_loop()
+    if api_key == None:
+        raise RuntimeError("API key was not found.")
+    if response.usage == None:
+        raise RuntimeError("Unable to extract usage information.")
+    has_verbose(args.verbose, response)
 
 if __name__ == "__main__":
     main()
